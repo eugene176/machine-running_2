@@ -1,0 +1,36 @@
+#다중 분류(의사결정나무)
+library('caret')
+library('rpart')
+library('rpart.plot')
+library('skimr')
+library('pROC')
+
+df <- read.csv("C:/Users/USER/Downloads/TalkFile_의사결정나무.zip/3class.csv")
+skim(df)
+
+df$class <- as.factor(df$class)
+
+train_indices <- createDataPartition(df$class, p = 0.8,list = FALSE)
+train_data <- df[train_indices, ]
+test_data <- df[-train_indices, ]
+
+control_params <- rpart.control(cp = 0.01, maxdepth = 5,minsplit = 10)
+
+tree_model <- rpart(class ~.,data = train_data,method = "class", control =control_params)
+
+summary(tree_model)
+rpart.plot(tree_model)
+
+predicted_probs <- predict(tree_model, test_data,type = "prob")
+predicted_probs
+
+predicted_classes <- colnames(predicted_probs)[max.col(predicted_probs, ties.method = "first")]
+predicted_classes <- factor(predicted_classes, levels = levels(test_data$class))
+predicted_classes
+
+confustion_matrix <- confusionMatrix(predicted_classes, test_data$class)
+print(confustion_matrix)
+
+roc_curve <- roc(test_data$class, predicted_probs)#multiclass.roc하면 된다는데 잘 몰것음 교수님이 한번 알아봐주신다함
+plot(roc_curve)
+auc(roc_curve)
